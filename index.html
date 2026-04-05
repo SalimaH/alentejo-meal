@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Alentejo Menu Planner</title>
+  <style>
+    :root {
+      --terracotta: #c4622d;
+      --terracotta-light: #e8845a;
+      --sand: #f5e6c8;
+      --sand-dark: #e8d5a3;
+      --olive: #6b7c3e;
+      --olive-light: #8a9e50;
+      --brown: #5c3d1e;
+      --cream: #fdf6e3;
+      --text: #3a2a1a;
+      --muted: #8a7060;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Georgia', serif;
+      background: var(--cream);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    header {
+      background: var(--terracotta);
+      color: white;
+      text-align: center;
+      padding: 2.5rem 1rem 2rem;
+      position: relative;
+      overflow: hidden;
+    }
+    header::before {
+      content: '';
+      position: absolute;
+      bottom: 0; left: 0; right: 0;
+      height: 6px;
+      background: repeating-linear-gradient(90deg, var(--olive) 0px, var(--olive) 20px, var(--sand) 20px, var(--sand) 40px);
+    }
+    header h1 {
+      font-size: 2.6rem;
+      letter-spacing: 0.04em;
+      font-weight: normal;
+      text-shadow: 1px 2px 4px rgba(0,0,0,0.3);
+    }
+    header p {
+      margin-top: 0.5rem;
+      font-style: italic;
+      opacity: 0.9;
+      font-size: 1.1rem;
+    }
+    .header-icons { font-size: 1.8rem; margin-bottom: 0.5rem; }
+
+    main {
+      max-width: 860px;
+      margin: 2rem auto;
+      padding: 0 1.2rem 3rem;
+    }
+
+    .card {
+      background: white;
+      border-radius: 12px;
+      padding: 2rem;
+      box-shadow: 0 4px 20px rgba(92,61,30,0.1);
+      margin-bottom: 2rem;
+      border: 1px solid var(--sand-dark);
+    }
+
+    .card h2 {
+      color: var(--terracotta);
+      font-size: 1.3rem;
+      margin-bottom: 1.4rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.2rem;
+      margin-bottom: 1.2rem;
+    }
+    @media (max-width: 560px) { .form-row { grid-template-columns: 1fr; } }
+
+    label {
+      display: block;
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin-bottom: 0.4rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    input[type="number"], textarea, select {
+      width: 100%;
+      padding: 0.65rem 0.9rem;
+      border: 1.5px solid var(--sand-dark);
+      border-radius: 8px;
+      font-size: 1rem;
+      font-family: inherit;
+      background: var(--cream);
+      color: var(--text);
+      transition: border-color 0.2s;
+    }
+    input[type="number"]:focus, textarea:focus, select:focus {
+      outline: none;
+      border-color: var(--terracotta);
+    }
+
+    textarea { resize: vertical; min-height: 80px; }
+
+    .restrictions-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+      gap: 0.6rem;
+    }
+    .restriction-tag {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.5rem 0.8rem;
+      border: 1.5px solid var(--sand-dark);
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-size: 0.95rem;
+      background: var(--cream);
+      user-select: none;
+    }
+    .restriction-tag:hover { border-color: var(--terracotta-light); background: #fff5f0; }
+    .restriction-tag.active {
+      border-color: var(--terracotta);
+      background: #fff0e8;
+      color: var(--terracotta);
+      font-weight: bold;
+    }
+    .restriction-tag input { display: none; }
+
+    .notes-section { margin-top: 1.2rem; }
+
+    .btn {
+      display: block;
+      width: 100%;
+      padding: 1rem;
+      background: var(--terracotta);
+      color: white;
+      border: none;
+      border-radius: 10px;
+      font-size: 1.15rem;
+      font-family: inherit;
+      cursor: pointer;
+      letter-spacing: 0.05em;
+      transition: background 0.2s, transform 0.1s;
+      box-shadow: 0 3px 12px rgba(196,98,45,0.35);
+    }
+    .btn:hover { background: var(--terracotta-light); }
+    .btn:active { transform: scale(0.98); }
+
+    /* Results */
+    #results { display: none; }
+
+    .menu-header {
+      text-align: center;
+      padding: 1.5rem 1rem;
+      background: linear-gradient(135deg, var(--olive), var(--olive-light));
+      color: white;
+      border-radius: 12px 12px 0 0;
+      margin: -2rem -2rem 1.5rem;
+    }
+    .menu-header h2 { font-size: 1.5rem; font-weight: normal; }
+    .menu-header p { opacity: 0.85; font-style: italic; font-size: 0.95rem; margin-top: 0.3rem; }
+
+    .day-section { margin-bottom: 2rem; }
+    .day-label {
+      font-size: 1.1rem;
+      color: var(--olive);
+      font-weight: bold;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      border-bottom: 2px solid var(--sand-dark);
+      padding-bottom: 0.4rem;
+      margin-bottom: 1rem;
+    }
+
+    .meal-card {
+      background: var(--sand);
+      border-radius: 10px;
+      padding: 1.1rem 1.3rem;
+      margin-bottom: 0.9rem;
+      border-left: 4px solid var(--terracotta);
+    }
+    .meal-type {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--terracotta);
+      font-weight: bold;
+      margin-bottom: 0.3rem;
+    }
+    .meal-name {
+      font-size: 1.15rem;
+      color: var(--brown);
+      margin-bottom: 0.6rem;
+    }
+    .ingredients-label {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--muted);
+      margin-bottom: 0.35rem;
+    }
+    .ingredients {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+    }
+    .ingredient-pill {
+      background: white;
+      border: 1px solid var(--sand-dark);
+      border-radius: 20px;
+      padding: 0.22rem 0.7rem;
+      font-size: 0.85rem;
+      color: var(--brown);
+    }
+    .recipe-note {
+      margin-top: 0.65rem;
+      font-size: 0.88rem;
+      color: var(--muted);
+      font-style: italic;
+    }
+
+    .tip-box {
+      background: #f0f5e8;
+      border: 1px solid #c5d49a;
+      border-radius: 10px;
+      padding: 1rem 1.2rem;
+      font-size: 0.9rem;
+      color: var(--olive);
+      margin-top: 1.5rem;
+    }
+    .tip-box strong { display: block; margin-bottom: 0.3rem; }
+
+    footer {
+      text-align: center;
+      padding: 1.5rem;
+      color: var(--muted);
+      font-size: 0.85rem;
+      border-top: 1px solid var(--sand-dark);
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-icons">🌾 🍷 🫒</div>
+  <h1>Alentejo Menu Planner</h1>
+  <p>Simple, soulful recipes for your trip through Portugal's heartland</p>
+</header>
+
+<main>
+  <div class="card" id="planner">
+    <h2>🗓 Plan Your Trip</h2>
+
+    <div class="form-row">
+      <div>
+        <label for="days">Number of Days</label>
+        <input type="number" id="days" min="1" max="14" value="3" />
+      </div>
+      <div>
+        <label for="meals-per-day">Meals per Day</label>
+        <select id="meals-per-day">
+          <option value="2">2 — Lunch & Dinner</option>
+          <option value="3" selected>3 — Breakfast, Lunch & Dinner</option>
+          <option value="4">4 — + Afternoon Snack</option>
+        </select>
+      </div>
+    </div>
+
+    <div>
+      <label>Dietary Restrictions</label>
+      <div class="restrictions-grid" id="restrictions">
+        <label class="restriction-tag" data-value="vegetarian">
+          <input type="checkbox" value="vegetarian"> 🥦 Vegetarian
+        </label>
+        <label class="restriction-tag" data-value="vegan">
+          <input type="checkbox" value="vegan"> 🌱 Vegan
+        </label>
+        <label class="restriction-tag" data-value="gluten-free">
+          <input type="checkbox" value="gluten-free"> 🌾 Gluten-Free
+        </label>
+        <label class="restriction-tag" data-value="dairy-free">
+          <input type="checkbox" value="dairy-free"> 🥛 Dairy-Free
+        </label>
+        <label class="restriction-tag" data-value="nut-free">
+          <input type="checkbox" value="nut-free"> 🥜 Nut-Free
+        </label>
+        <label class="restriction-tag" data-value="pescatarian">
+          <input type="checkbox" value="pescatarian"> 🐟 Pescatarian
+        </label>
+      </div>
+    </div>
+
+    <div class="notes-section">
+      <label for="notes">Anything else? (preferences, allergies, who's coming…)</label>
+      <textarea id="notes" placeholder="e.g. 2 adults, 1 child who hates tomatoes. We love pork and local wine. Access to a campfire."></textarea>
+    </div>
+
+    <div style="margin-top:1.4rem">
+      <button class="btn" onclick="generateMenu()">🍽 Generate My Alentejo Menu</button>
+    </div>
+  </div>
+
+  <div class="card" id="results">
+    <div class="menu-header">
+      <h2>Your Alentejo Menu</h2>
+      <p id="menu-subtitle"></p>
+    </div>
+    <div id="menu-output"></div>
+    <div class="tip-box">
+      <strong>🛒 Shopping Tip</strong>
+      Visit the local <em>mercado</em> in Évora, Estremoz, or Elvas for fresh ingredients. Alentejo olive oil, pão alentejano (the regional bread), and local goat cheese are staples worth stocking up on.
+    </div>
+  </div>
+</main>
+
+<footer>
+  Bom apetite &amp; boa viagem! 🇵🇹
+</footer>
+
+<script>
+  // Toggle restriction tags
+  document.querySelectorAll('.restriction-tag').forEach(tag => {
+    tag.addEventListener('click', () => {
+      tag.classList.toggle('active');
+      tag.querySelector('input').checked = tag.classList.contains('active');
+    });
+  });
+
+  function getRestrictions() {
+    return [...document.querySelectorAll('.restriction-tag.active')]
+      .map(t => t.dataset.value);
+  }
+
+  // ── Recipe database ──────────────────────────────────────────────────────────
+  // Each recipe has tags for filtering
+  const recipes = {
+    breakfast: [
+      {
+        name: "Toasted Pão Alentejano with Olive Oil & Honey",
+        ingredients: ["Alentejo sourdough bread", "extra virgin olive oil", "local honey", "sea salt", "fresh tomato", "queijo fresco"],
+        note: "Slice thick, drizzle generously. The local olive oil does all the work.",
+        tags: ["vegetarian", "nut-free"]
+      },
+      {
+        name: "Açorda de Alho (Garlic & Egg Bread Soup)",
+        ingredients: ["stale Alentejo bread", "4 garlic cloves", "fresh coriander", "2 eggs", "olive oil", "sea salt"],
+        note: "Tear bread into a bowl, pour sizzling garlic oil over, crack in a soft egg.",
+        tags: ["vegetarian", "dairy-free", "nut-free"]
+      },
+      {
+        name: "Migas Frescas (Bread & Herb Scramble)",
+        ingredients: ["day-old bread (crumbled)", "olive oil", "garlic", "fresh coriander", "2 eggs", "salt & pepper"],
+        note: "Pan-fry bread in olive oil with garlic, stir in eggs at the end.",
+        tags: ["vegetarian", "dairy-free", "nut-free"]
+      },
+      {
+        name: "Queijo de Évora with Fig & Walnuts",
+        ingredients: ["Queijo de Évora (cured sheep cheese)", "dried figs", "walnuts", "honey", "pão alentejano", "fresh thyme"],
+        note: "No cooking needed — a perfect grazing board to start the day.",
+        tags: ["vegetarian"]
+      },
+      {
+        name: "Fresh Fruit with Almond & Honey",
+        ingredients: ["seasonal fruit (melon, figs, or pears)", "blanched almonds", "local honey", "lemon zest", "fresh mint", "plain yoghurt"],
+        note: "Alentejo is famous for its almonds — use them generously.",
+        tags: ["vegetarian", "gluten-free"]
+      },
+      {
+        name: "Simple Tomato Toast with Olive Oil",
+        ingredients: ["bread", "ripe tomatoes", "extra virgin olive oil", "flaky sea salt", "garlic clove (to rub)", "fresh basil"],
+        note: "Rub raw garlic on toast, top with crushed tomato and a generous pour of olive oil.",
+        tags: ["vegetarian", "vegan", "dairy-free", "nut-free"]
+      }
+    ],
+    lunch: [
+      {
+        name: "Gazpacho Alentejano",
+        ingredients: ["ripe tomatoes", "cucumber", "green pepper", "garlic", "olive oil", "stale bread"],
+        note: "Blend everything cold. Serve with torn bread floating on top. Refreshing under the Alentejo sun.",
+        tags: ["vegetarian", "vegan", "dairy-free", "nut-free"]
+      },
+      {
+        name: "Bacalhau com Grão (Salt Cod & Chickpeas)",
+        ingredients: ["salt cod (soaked overnight)", "canned chickpeas", "red onion", "hard-boiled eggs", "olive oil", "fresh parsley"],
+        note: "Shred the cod, toss everything cold. A classic Alentejo salad.",
+        tags: ["gluten-free", "dairy-free", "nut-free", "pescatarian"]
+      },
+      {
+        name: "Migas com Entrecosto (Bread Crumbs & Ribs)",
+        ingredients: ["pork ribs", "stale bread", "garlic", "olive oil", "white wine", "coriander"],
+        note: "Fry ribs until crispy, use the fat to toast bread crumbs with garlic.",
+        tags: ["dairy-free", "nut-free"]
+      },
+      {
+        name: "Sopa de Tomate Alentejana (Tomato Egg Soup)",
+        ingredients: ["ripe tomatoes", "onion", "garlic", "olive oil", "eggs", "stale bread"],
+        note: "Simmer tomatoes down into a rich soup, poach eggs directly in it.",
+        tags: ["vegetarian", "dairy-free", "nut-free"]
+      },
+      {
+        name: "Lentil & Chorizo Stew",
+        ingredients: ["green lentils", "Alentejo chouriço", "onion", "garlic", "olive oil", "bay leaf"],
+        note: "Simmer 30 mins. Serve with bread to mop up.",
+        tags: ["dairy-free", "gluten-free", "nut-free"]
+      },
+      {
+        name: "Grilled Sardines with Tomato Salad",
+        ingredients: ["fresh sardines", "olive oil", "sea salt", "ripe tomatoes", "red onion", "lemon"],
+        note: "Grill skin-side down 4 mins each side. Serve over simple salad.",
+        tags: ["gluten-free", "dairy-free", "nut-free", "pescatarian"]
+      },
+      {
+        name: "Chickpea & Spinach Stew",
+        ingredients: ["canned chickpeas", "fresh spinach", "garlic", "olive oil", "smoked paprika", "lemon juice"],
+        note: "Quick 15-minute stew. Serve with bread or over rice.",
+        tags: ["vegetarian", "vegan", "gluten-free", "dairy-free", "nut-free"]
+      },
+      {
+        name: "Roasted Pepper & Egg Tapa",
+        ingredients: ["red peppers", "olive oil", "garlic", "eggs", "sea salt", "pão alentejano"],
+        note: "Roast peppers until soft, crack eggs into the pan to finish.",
+        tags: ["vegetarian", "dairy-free", "nut-free", "gluten-free"]
+      }
+    ],
+    dinner: [
+      {
+        name: "Carne de Porco à Alentejana (Pork & Clams)",
+        ingredients: ["pork shoulder (cubed)", "clams", "white wine", "garlic", "olive oil", "coriander"],
+        note: "Marinate pork in wine & garlic overnight. Stir-fry, then add clams until they open.",
+        tags: ["dairy-free", "gluten-free", "nut-free"]
+      },
+      {
+        name: "Ensopado de Borrego (Lamb Stew)",
+        ingredients: ["lamb shoulder (bone-in)", "onion", "garlic", "white wine", "bay leaves", "stale bread"],
+        note: "Slow braise 2 hours. Pour over torn bread in the bowl to soak.",
+        tags: ["dairy-free", "nut-free"]
+      },
+      {
+        name: "Grilled Chicken with Alentejo Herbs",
+        ingredients: ["whole chicken (spatchcocked)", "olive oil", "garlic", "lemon", "fresh coriander", "sea salt"],
+        note: "Marinate 30 mins, grill 45 mins turning once. Rest before carving.",
+        tags: ["dairy-free", "gluten-free", "nut-free"]
+      },
+      {
+        name: "Pork Tenderloin with Migas",
+        ingredients: ["pork tenderloin", "garlic", "olive oil", "stale bread", "fresh coriander", "lemon"],
+        note: "Sear pork 3 mins each side, rest. Pan-toast torn bread in the same pan.",
+        tags: ["dairy-free", "nut-free"]
+      },
+      {
+        name: "Bacalhau à Lagareiro (Baked Salt Cod)",
+        ingredients: ["salt cod fillets (soaked)", "potatoes", "garlic", "olive oil", "fresh coriander", "black olives"],
+        note: "Bake everything at 200°C for 40 mins, olive oil should be generous.",
+        tags: ["dairy-free", "gluten-free", "nut-free", "pescatarian"]
+      },
+      {
+        name: "Mushroom & Bread Açorda",
+        ingredients: ["wild mushrooms", "stale Alentejo bread", "garlic", "olive oil", "eggs", "fresh coriander"],
+        note: "Sauté mushrooms, add broth & bread to soak. Stir in raw egg at the end.",
+        tags: ["vegetarian", "dairy-free", "nut-free"]
+      },
+      {
+        name: "Roasted Vegetables with Almond Picada",
+        ingredients: ["aubergine & courgette", "red peppers", "olive oil", "garlic", "toasted almonds", "fresh parsley"],
+        note: "Roast veg 35 mins at 200°C. Blend almonds with garlic & parsley for the sauce.",
+        tags: ["vegetarian", "vegan", "gluten-free", "dairy-free"]
+      },
+      {
+        name: "Lamb Chops with Garlic & Rosemary",
+        ingredients: ["lamb chops", "garlic", "rosemary", "olive oil", "lemon", "sea salt"],
+        note: "Marinate 30 mins, grill 3 mins each side. Simple and perfect.",
+        tags: ["dairy-free", "gluten-free", "nut-free"]
+      },
+      {
+        name: "White Bean & Chouriço Stew",
+        ingredients: ["canned white beans", "Alentejo chouriço", "onion", "tomato", "olive oil", "fresh parsley"],
+        note: "Fry chouriço first to release oils, add everything else. Simmer 20 mins.",
+        tags: ["dairy-free", "gluten-free", "nut-free"]
+      }
+    ],
+    snack: [
+      {
+        name: "Queijo com Mel (Cheese & Honey)",
+        ingredients: ["Queijo de Évora or Serra", "local honey", "walnuts", "dried figs", "crackers or bread", "fresh thyme"],
+        note: "Arrange on a board. The combination of cured sheep cheese and honey is quintessentially Alentejo.",
+        tags: ["vegetarian"]
+      },
+      {
+        name: "Olive Tapenade & Bread",
+        ingredients: ["cured black olives", "garlic", "olive oil", "lemon zest", "capers", "pão alentejano"],
+        note: "Blitz olives coarsely, season, serve with warm bread.",
+        tags: ["vegetarian", "vegan", "dairy-free", "nut-free"]
+      },
+      {
+        name: "Almond & Orange Biscuits (Bolinhos)",
+        ingredients: ["ground almonds", "sugar", "egg", "orange zest", "cinnamon", "flour"],
+        note: "Mix into a dough, roll small balls, bake 12 mins at 180°C.",
+        tags: ["vegetarian", "dairy-free"]
+      }
+    ]
+  };
+
+  // ── Menu generation ───────────────────────────────────────────────────────────
+  function filterRecipes(pool, restrictions) {
+    if (!restrictions.length) return pool;
+
+    // Vegan overrides vegetarian
+    const active = new Set(restrictions);
+    if (active.has('vegan')) active.add('vegetarian');
+
+    return pool.filter(r => {
+      // Must satisfy ALL active restrictions
+      for (const res of active) {
+        if (!r.tags.includes(res)) return false;
+      }
+      return true;
+    });
+  }
+
+  function pickRandom(arr, exclude = []) {
+    const available = arr.filter(r => !exclude.includes(r.name));
+    if (!available.length) return arr[Math.floor(Math.random() * arr.length)];
+    return available[Math.floor(Math.random() * available.length)];
+  }
+
+  function mealTypes(mealsPerDay) {
+    if (mealsPerDay == 2) return ['lunch', 'dinner'];
+    if (mealsPerDay == 3) return ['breakfast', 'lunch', 'dinner'];
+    return ['breakfast', 'lunch', 'snack', 'dinner'];
+  }
+
+  function generateMenu() {
+    const days = parseInt(document.getElementById('days').value) || 3;
+    const mealsPerDay = parseInt(document.getElementById('meals-per-day').value);
+    const restrictions = getRestrictions();
+    const notes = document.getElementById('notes').value;
+
+    const mealSlots = mealTypes(mealsPerDay);
+    const usedNames = {};
+    mealSlots.forEach(t => usedNames[t] = []);
+
+    let html = '';
+
+    for (let d = 1; d <= days; d++) {
+      html += `<div class="day-section"><div class="day-label">Day ${d}</div>`;
+      for (const mealType of mealSlots) {
+        const pool = filterRecipes(recipes[mealType] || recipes.lunch, restrictions);
+        const recipe = pickRandom(pool, usedNames[mealType]);
+        usedNames[mealType].push(recipe.name);
+
+        const mealLabel = mealType.charAt(0).toUpperCase() + mealType.slice(1);
+        const pills = recipe.ingredients.map(i => `<span class="ingredient-pill">${i}</span>`).join('');
+
+        html += `
+          <div class="meal-card">
+            <div class="meal-type">${mealLabel}</div>
+            <div class="meal-name">${recipe.name}</div>
+            <div class="ingredients-label">6 Ingredients</div>
+            <div class="ingredients">${pills}</div>
+            <div class="recipe-note">${recipe.note}</div>
+          </div>`;
+      }
+      html += '</div>';
+    }
+
+    // Restriction notice
+    if (restrictions.length) {
+      html += `<div class="tip-box" style="background:#fff5f0; border-color:#e8c4a0; color:var(--terracotta)">
+        <strong>✓ Dietary filters applied</strong>
+        All recipes above are compatible with: ${restrictions.join(', ')}.
+        ${restrictions.includes('vegan') ? 'Vegan implies vegetarian — only plant-based recipes shown.' : ''}
+      </div>`;
+    }
+
+    // Notes acknowledgement
+    if (notes.trim()) {
+      html += `<div class="tip-box" style="margin-top:0.8rem">
+        <strong>📝 Your notes</strong>
+        "${notes.trim()}" — Keep these in mind when shopping and adjusting portions.
+      </div>`;
+    }
+
+    document.getElementById('menu-output').innerHTML = html;
+    document.getElementById('menu-subtitle').textContent =
+      `${days} day${days > 1 ? 's' : ''} · ${mealsPerDay} meals/day${restrictions.length ? ' · ' + restrictions.join(', ') : ''}`;
+
+    const results = document.getElementById('results');
+    results.style.display = 'block';
+    results.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+</script>
+</body>
+</html>
